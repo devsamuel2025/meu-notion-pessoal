@@ -7,9 +7,58 @@ import Checklist from '@editorjs/checklist';
 import Embed from '@editorjs/embed';
 import Quote from '@editorjs/quote';
 
-const DocumentEditor = ({ pageId, initialData, onSave }) => {
+const DocumentEditor = ({ pageId, initialData, onSave, onAddPage, onSelectPage, pages }) => {
   const ejInstance = useRef();
   const editorRef = useRef(null);
+
+  // Ferramenta customizada para o bloco de Página
+  class PageBlock {
+    constructor({ data, api }) {
+      this.data = data;
+      this.api = api;
+      this.wrapper = undefined;
+    }
+
+    static get toolbox() {
+      return {
+        title: 'Página',
+        icon: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>'
+      };
+    }
+
+    render() {
+      this.wrapper = document.createElement('div');
+      this.wrapper.classList.add('page-block-item');
+      
+      const targetPageId = this.data.pageId;
+      const targetPage = pages.find(p => p.id === targetPageId);
+      const title = targetPage ? targetPage.title : 'Nova Subpágina';
+
+      this.wrapper.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 8px; padding: 8px; cursor: pointer; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-primary); transition: background 0.2s;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.6;"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span style="font-weight: 500;">${title}</span>
+        </div>
+      `;
+
+      this.wrapper.onclick = () => {
+        if (targetPageId) {
+          onSelectPage(targetPageId);
+        } else {
+          // Se for um novo bloco, cria a página
+          onAddPage(pageId);
+        }
+      };
+
+      return this.wrapper;
+    }
+
+    save() {
+      return {
+        pageId: this.data.pageId
+      };
+    }
+  }
 
   useEffect(() => {
     if (!ejInstance.current) {
@@ -40,11 +89,14 @@ const DocumentEditor = ({ pageId, initialData, onSave }) => {
             },
             image: SimpleImage,
             embed: Embed,
-            quote: Quote
+            quote: Quote,
+            page: {
+              class: PageBlock,
+              inlineToolbar: false,
+            }
           },
           onChange: async () => {
              const content = await editor.save();
-             console.log('Saved data:', content);
              if (onSave) onSave(content);
           },
         });

@@ -41,8 +41,13 @@ function App() {
     setIsLoading(false);
   };
 
-  const addPage = async () => {
-    const newPage = { title: 'Nova Página', content: {} };
+  const addPage = async (parentId = null) => {
+    const newPage = { 
+      title: 'Nova Página', 
+      content: {}, 
+      parent_id: parentId 
+    };
+    
     const { data, error } = await supabase.from('pages').insert([newPage]).select();
     
     if (data) {
@@ -123,6 +128,9 @@ function App() {
               pageId={activePage.id} 
               initialData={activePage.content}
               onSave={(content) => updatePageContent(activePage.id, content)}
+              onAddPage={addPage}
+              onSelectPage={setActivePageId}
+              pages={pages}
             />
           )}
         </div>
